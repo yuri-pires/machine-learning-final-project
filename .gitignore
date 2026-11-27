@@ -1,0 +1,16 @@
+# Ambiente e arquivos temporários
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+.env
+.claude/
+
+# Material da disciplina (não é nosso para redistribuir)
+aulas/
+*.pdf
+IA004_*.ipynb
+entrega_parcial.ipynb
+
+# Dados baixados do UCI (o notebook baixa novamente se faltar)
+dados/support2.csv
