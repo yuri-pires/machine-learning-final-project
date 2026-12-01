@@ -2,8 +2,6 @@
 
 Trabalho prático da disciplina **IA004 — Aprendizado de Máquina Supervisionado** (Especialização em IA Avançada, UFRGS, 2026/2).
 
-> **Status:** rascunho da entrega parcial, em revisão pelo grupo.
-
 **Pergunta:** com as informações disponíveis até o 3º dia de estudo, um paciente em estado grave vai morrer durante a internação?
 
 ## Resultados parciais
