@@ -2,25 +2,64 @@
 
 Trabalho prático da disciplina **IA004 — Aprendizado de Máquina Supervisionado** (Especialização em IA Avançada, UFRGS, 2026/2).
 
+**Grupo:** Yuri Pires e Gabriel Leal
+
 **Pergunta:** com as informações disponíveis até o 3º dia de estudo, um paciente em estado grave vai morrer durante a internação?
 
-## Resultados parciais
+## Resultado final
 
-Validação cruzada estratificada de 10 folds no conjunto de treino (média ± desvio padrão), sem otimização de hiperparâmetros.
+Modelo: **Random Forest otimizada** (500 árvores, `min_samples_leaf=8`, `max_features="sqrt"`), dentro de um `Pipeline` do scikit-learn, com limiar de decisão ajustado para 0,28.
 
-| Modelo | AUC-ROC | AUC-PR | Recall |
-|---|---|---|---|
-| Regressão Logística | 0,806 ± 0,016 | 0,612 | 0,408 |
-| SVM (RBF) | 0,785 ± 0,017 | 0,600 | 0,337 |
-| Naive Bayes Gaussiano | 0,783 ± 0,016 | 0,562 | 0,679 |
-| Árvore de decisão podada | 0,780 ± 0,015 | 0,556 | 0,327 |
-| KNN (k = 7) | 0,747 ± 0,016 | 0,498 | 0,299 |
-| Árvore de decisão sem poda | 0,628 ± 0,012 | 0,344 | 0,460 |
-| Referência (classe majoritária) | 0,500 | 0,259 | 0,000 |
+| Métrica | Validação (10 folds) | Teste [IC 95%] |
+|---|---|---|
+| AUC-ROC | 0,818 ± 0,023 | 0,826 [0,804; 0,847] |
+| AUC-PR (referência: 0,259) | 0,635 ± 0,038 | 0,635 [0,589; 0,682] |
+| Brier (referência: 0,192) | 0,142 ± 0,007 | 0,141 [0,132; 0,150] |
+| Recall | 0,751 ± 0,047 | 0,748 [0,706; 0,788] |
+| Precisão | 0,496 ± 0,029 | 0,505 [0,468; 0,544] |
 
-- Ainda não há teste estatístico entre os modelos.
-- O **conjunto de teste não foi avaliado**: ele será usado uma única vez, na entrega final.
-- O recall usa o limiar padrão. Com ele, a regressão logística identifica menos da metade dos óbitos.
+- **Escolha do modelo:** na comparação de 8 algoritmos, Random Forest, Gradient Boosting e Regressão Logística empataram. Após a otimização (validação cruzada aninhada), a Random Forest supera o Gradient Boosting em 0,007 de AUC-ROC (IC 95%: 0,003 a 0,010) e a Regressão Logística em 0,012 (IC 95%: 0,004 a 0,020).
+- **Maior ganho prático:** o ajuste do limiar, que levou o recall de 0,38 para 0,75 na validação.
+- **Principal limitação:** o modelo perde a maioria dos óbitos em insuficiência cardíaca, DPOC e cânceres de pulmão e cólon, e alerta quase todos os pacientes em coma e em falência múltipla com câncer. A causa é a taxa de óbito de cada grupo com um limiar único, não erro de calibração.
+
+**O modelo é didático e não deve ser usado em decisões clínicas.** Detalhes em [`model_card.pdf`](model_card.pdf).
+
+## Estrutura
+
+| Caminho | Conteúdo |
+|---|---|
+| `entrega_final.ipynb` | **entrega final:** Pipeline, seleção de atributos, comparação estatística, otimização, teste e discussão |
+| `model_card.pdf` | model card em português (`model_card.html` é o arquivo-fonte) |
+| `dashboard/index.html` | dashboard interativo com o modelo embutido; basta abrir no navegador |
+| `dashboard/template.html` | molde do dashboard, preenchido pela seção 9.3 do notebook |
+| `modelo/modelo_final.pkl.gz` | modelo serializado (Pipeline e limiar) |
+| `dados/split_support2.csv` | partição de cada paciente (treino ou teste), definida na entrega parcial |
+| `entrega_parcial_support2.ipynb` | entrega parcial: análise exploratória e modelagem inicial |
+| `requirements.txt` | dependências |
+
+## Como executar
+
+Requer Python 3 (entrega final executada com a versão 3.14).
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # no Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+jupyter notebook entrega_final.ipynb
+```
+
+No Jupyter, use **Kernel → Restart & Run All**. A execução completa leva cerca de 20 minutos em um computador com 12 processadores lógicos, e bem mais no Colab gratuito. No Colab, instale antes `imbalanced-learn` e `cloudpickle` e envie para a pasta `dados/` o arquivo `split_support2.csv` (o `support2.csv` é baixado do UCI automaticamente).
+
+Para usar o modelo salvo, com as mesmas versões das bibliotecas:
+
+```python
+import joblib
+import gzip, cloudpickle
+with gzip.open("modelo/modelo_final.pkl.gz", "rb") as f:
+    artefato = cloudpickle.load(f)
+prob = artefato["pipeline"].predict_proba(X)[:, 1]   # X: DataFrame com as colunas originais do SUPPORT2 (sem o alvo)
+alerta = prob >= artefato["limiar"]                  # limiar 0,28
+```
 
 ## Dados
 
@@ -30,50 +69,23 @@ O arquivo de dados não está no repositório. O notebook usa `dados/support2.cs
 
 Citação: Harrell, F. *SUPPORT2* [Dataset]. UCI Machine Learning Repository. DOI registrado na página: [10.3886/ICPSR02957.v2](https://doi.org/10.3886/ICPSR02957.v2).
 
-## Como executar
-
-Requer Python 3 (desenvolvido com a versão 3.13).
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate        # no Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-jupyter notebook entrega_parcial_support2.ipynb
-```
-
-No Jupyter, use **Kernel → Restart & Run All**.
-
-## Estrutura
-
-| Caminho | Conteúdo |
-|---|---|
-| `entrega_parcial_support2.ipynb` | notebook com análise, pré-processamento, modelos e discussão |
-| `dados/split_support2.csv` | identificador de cada paciente e sua partição (treino ou teste) |
-| `requirements.txt` | dependências |
-
 ## Metodologia
 
 1. **Remoção de vazamento:** saem os outros desfechos, custos, tempo de internação, escores e estimativas prontas, ordens de não reanimar, o identificador e um índice já imputado pelos autores.
-2. **Split 80/20 estratificado** com `SEED = 42`, feito antes da análise exploratória.
-3. **Análise exploratória no treino:** Mann-Whitney e qui-quadrado com correção de Bonferroni e tamanho do efeito.
-4. **Pré-processamento sem vazamento:** `log1p` em atributos assimétricos, mediana, moda, one-hot e padronização, com ajuste apenas no treino de cada fold.
-5. **Modelagem:** os mesmos 10 folds para todos os modelos, com comparação entre treino e validação.
+2. **Split 80/20 estratificado** com `SEED = 42`, feito uma única vez, antes da análise exploratória, e reutilizado na entrega final.
+3. **Pipeline único:** limpeza, `log1p`, imputação, padronização, one-hot, seleção de atributos e modelo, reajustados em cada fold. Verificado com rótulos embaralhados (AUC 0,504).
+4. **Seleção de atributos:** informação mútua, importância por Random Forest e RFE, por validação cruzada; ficaram 25 de 37 colunas (regra do 1 erro padrão).
+5. **Comparação de 8 algoritmos** em 10×10 folds: Friedman, Nemenyi, Wilcoxon e teste t pareado corrigido (Nadeau e Bengio) com Holm.
+6. **Otimização** dos três modelos empatados, com busca aleatória e validação cruzada aninhada; a escolha final sai de intervalos de confiança, com regra de desempate definida antes.
+7. **Desbalanceamento** (pesos, undersampling, oversampling, SMOTE), **calibração** (Platt e isotônica) e **limiar** decididos por validação cruzada no treino.
+8. **Teste** usado uma única vez, só com o modelo final, com IC por bootstrap e desempenho por subgrupo.
 
-## Decisões em aberto e limitações
+## Limitações
 
-- **Variáveis de entrevista** (`adlp`, `adls`, `edu`, `income`) ficaram fora do modelo principal. A ausência delas varia com o tempo até o óbito, o que pode indicar vazamento; não há confirmação na documentação.
-- **`scoma`** é descrito pelo UCI como previsto por um modelo e precisa ser investigado.
-- **`race`** foi mantida como atributo; as implicações éticas serão discutidas na entrega final.
-- O pré-processamento foi escolhido com os mesmos folds usados para comparar os modelos, o que pode deixar a estimativa levemente otimista.
-- Os dados são antigos e de um único país. **O modelo não deve ser usado em decisões clínicas.**
-
-## Próximos passos (entrega final)
-
-- Pipeline do scikit-learn reutilizando o mesmo split.
-- Seleção de atributos com pelo menos dois métodos.
-- Teste de Friedman e comparações par a par.
-- Otimização de hiperparâmetros, limiar de decisão e calibração.
-- Avaliação única no teste, model card e vídeo.
+- Dados antigos, de um único país e sem validação externa.
+- **Variáveis de entrevista** (`adlp`, `adls`, `edu`, `income`) ficaram fora por precaução: a ausência delas varia com o tempo até o óbito, o que pode indicar vazamento.
+- **`scoma`**, o atributo mais importante, é descrito pelo UCI como previsto por um modelo. Sem ele, a AUC-ROC cai de 0,818 para 0,799.
+- **`race`** é descartada pela seleção de atributos e não é usada pelo modelo final.
 
 ## Uso de IA
 

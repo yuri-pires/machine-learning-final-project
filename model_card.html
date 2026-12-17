@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Model Card: risco de óbito hospitalar (SUPPORT2)</title>
+<style>
+  @page { size: A4; margin: 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font: 9.6pt/1.42 "Segoe UI", Arial, sans-serif; color: #191919; margin: 0 auto; max-width: 180mm; }
+  h1 { font-size: 17pt; line-height: 1.2; margin: 0 0 2pt; }
+  .sub { color: #555; margin: 0 0 8pt; }
+  h2 { font-size: 11.5pt; margin: 11pt 0 3pt; padding-bottom: 2pt; border-bottom: 1px solid #257de0; break-after: avoid; }
+  h3 { font-size: 9.6pt; margin: 6pt 0 2pt; break-after: avoid; }
+  p { margin: 0 0 4pt; }
+  ul { margin: 0 0 4pt; padding-left: 14pt; } li { margin-bottom: 1.5pt; }
+  table { border-collapse: collapse; width: 100%; margin: 3pt 0 6pt; font-size: 8.8pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 2.4pt 5pt; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { background: #f1f4f8; font-weight: 600; }
+  .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .aviso { border: 1px solid #b92c2d; border-radius: 4px; padding: 5pt 8pt; margin: 6pt 0; }
+  .nota { color: #555; font-size: 8.6pt; }
+  code { font-family: Consolas, monospace; font-size: 8.8pt; }
+  .chave td:first-child { width: 33mm; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Model Card: risco de óbito hospitalar no SUPPORT2</h1>
+<p class="sub">Versão 1.0, dezembro de 2026. Estrutura de Mitchell et al. (2019), <em>Model Cards for Model Reporting</em>.</p>
+
+<p class="aviso"><strong>Não usar em decisões clínicas.</strong> Modelo didático, treinado com pacientes de 1989 a 1994 e sem validação externa. Ele deixa de identificar a maioria dos óbitos em insuficiência cardíaca, DPOC e câncer de pulmão, e emite alerta para quase todos os pacientes em coma.</p>
+
+<h2>1. Detalhes do modelo</h2>
+<table class="chave">
+  <tr><td>Autores</td><td>Yuri Pires e Gabriel Leal. Disciplina IA004, Aprendizado de Máquina Supervisionado, Especialização em IA Avançada, UFRGS</td></tr>
+  <tr><td>Tarefa</td><td>Classificação binária: o paciente morre durante a internação (<code>hospdead</code>)? A saída é uma probabilidade e uma classe</td></tr>
+  <tr><td>Algoritmo</td><td>Random Forest com 500 árvores, profundidade livre, <code>min_samples_leaf=8</code>, <code>max_features="sqrt"</code>, escolhida e otimizada por validação cruzada (seções 4 e 5 do notebook)</td></tr>
+  <tr><td>Limiar</td><td>0,28, escolhido nas predições fora do fold do treino (10 folds) para maximizar a acurácia balanceada; qualquer valor entre 0,25 e 0,30 dá praticamente o mesmo resultado</td></tr>
+  <tr><td>Entradas</td><td>18 atributos numéricos (idade, comorbidades, dia da internação, escore de coma, sinais vitais e exames do 3º dia), grupo de doença, câncer e sexo. Viram 25 colunas após a seleção. <strong>Raça não é usada</strong></td></tr>
+  <tr><td>Ambiente</td><td>Python 3.14, scikit-learn 1.10, imbalanced-learn 0.14; semente 42</td></tr>
+  <tr><td>Código e contato</td><td>github.com/yuri-pires/machine-learning-final-project (dúvidas e erros: <em>Issues</em> do repositório)</td></tr>
+</table>
+
+<h2>2. Uso pretendido</h2>
+<ul>
+  <li><strong>Uso previsto:</strong> ensino e demonstração de um fluxo de modelagem preditiva sem vazamento de dados.</li>
+  <li><strong>Usuários previstos:</strong> estudantes, docentes e interessados em aprendizado de máquina na saúde.</li>
+  <li><strong>Fora do escopo:</strong> triagem, alocação de leitos, limitação de tratamento ou comunicação de prognóstico; pacientes fora dos critérios do SUPPORT (por exemplo, crianças ou internações de baixa gravidade); predição antes do 3º dia; interpretação causal dos atributos.</li>
+</ul>
+
+<h2>3. Fatores</h2>
+<p><strong>Avaliados:</strong> grupo de doença, sexo, faixa etária, raça registrada e a interseção sexo × idade. <strong>Relevantes, mas não avaliados:</strong> hospital, ano da internação e condição socioeconômica. O hospital não está no arquivo, e a renda falta em um terço dos pacientes (33%).</p>
+
+<h2>4. Métricas</h2>
+<ul>
+  <li><strong>AUC-ROC</strong> (principal): capacidade de ordenar pacientes por risco, sem depender do limiar.</li>
+  <li><strong>Recall, precisão e especificidade</strong> no limiar 0,28. Priorizamos o recall, porque deixar de identificar um óbito é o erro mais grave. O critério equivale a supor que um óbito perdido custa cerca de 2,6 alarmes falsos.</li>
+  <li><strong>AUC-PR</strong>, por causa do desbalanceamento (25,9% de óbitos), e <strong>Brier</strong>, para a calibração.</li>
+  <li><strong>Incerteza:</strong> média ± desvio em 10 folds na validação; IC 95% por <em>bootstrap</em> (2.000 reamostras) no teste; IC de Wilson para as proporções por subgrupo.</li>
+</ul>
+
+<h2>5. Dados</h2>
+<p><strong>SUPPORT2</strong> (UCI, id 880): 9.105 adultos hospitalizados em estado grave em cinco centros dos EUA, entre 1989 e 1994. São 48 colunas, e 97% das linhas têm algum valor faltante.</p>
+<table>
+  <tr><th>Partição</th><th class="n">Pacientes</th><th class="n">Óbitos</th><th>Uso</th></tr>
+  <tr><td>Treino (80%)</td><td class="n">7.284</td><td class="n">25,9%</td><td>análise exploratória, validação cruzada e todas as decisões</td></tr>
+  <tr><td>Teste (20%)</td><td class="n">1.821</td><td class="n">25,9%</td><td>avaliação do modelo final, sem nenhuma decisão posterior</td></tr>
+</table>
+<p>O split é estratificado pelo alvo e foi feito uma única vez, na entrega parcial. Cada linha é um paciente diferente. <strong>Composição do treino:</strong> 79% dos pacientes são brancos, e a idade mediana é 65 anos.</p>
+
+<h2>6. Pipeline e metodologia</h2>
+<ul>
+  <li><strong>Colunas excluídas por vazamento:</strong> outros desfechos, custos, tempo de internação, escores e estimativas prontas e ordens de não reanimar. Quatro variáveis de entrevista (<code>adlp</code>, <code>adls</code>, <code>edu</code>, <code>income</code>) saíram por precaução: a ausência delas varia com o tempo até o óbito.</li>
+  <li><strong>Pipeline único do scikit-learn, reajustado em cada fold:</strong> albumina acima de 7 vira ausente; <code>log1p</code> em 7 exames; mediana e padronização; moda e one-hot; seleção de atributos; modelo.</li>
+  <li><strong>Seleção de atributos:</strong> comparação de informação mútua, importância por Random Forest e RFE. Ficaram 25 de 37 colunas, sem perda significativa de AUC (p = 0,08).</li>
+  <li><strong>Escolha do modelo:</strong> 8 algoritmos em 10×10 folds (Friedman, p &lt; 0,001). Os três empatados no topo (Random Forest, Gradient Boosting e Regressão Logística) foram otimizados com busca em validação cruzada aninhada. Depois disso, a Random Forest superou o Gradient Boosting em 0,007 de AUC (IC 95%: 0,003 a 0,010) e a Regressão Logística em 0,012 (IC 95%: 0,004 a 0,020).</li>
+  <li><strong>Desbalanceamento:</strong> pesos, <em>undersampling</em>, <em>oversampling</em> e SMOTE não melhoraram a AUC e pioraram o Brier. Ajustamos só o limiar.</li>
+  <li><strong>Calibração:</strong> as probabilidades já são razoáveis (Brier 26% melhor que o de uma previsão constante). A recalibração sigmoide e a isotônica não reduziram o Brier de forma significativa, e não foram usadas.</li>
+  <li><strong>Verificação de vazamento:</strong> com rótulos embaralhados, a AUC cai para 0,504.</li>
+</ul>
+
+<h2>7. Análises quantitativas</h2>
+<h3>Desempenho geral</h3>
+<table>
+  <tr><th>Métrica</th><th class="n">Treino</th><th class="n">Validação (10 folds)</th><th class="n">Teste [IC 95%]</th></tr>
+  <tr><td>AUC-ROC</td><td class="n">0,952</td><td class="n">0,818 ± 0,023</td><td class="n"><strong>0,826</strong> [0,804; 0,847]</td></tr>
+  <tr><td>AUC-PR (referência: 0,259)</td><td class="n">0,889</td><td class="n">0,635 ± 0,038</td><td class="n">0,635 [0,589; 0,682]</td></tr>
+  <tr><td>Brier (menor é melhor; referência: 0,192)</td><td class="n">0,095</td><td class="n">0,142 ± 0,007</td><td class="n">0,141 [0,132; 0,150]</td></tr>
+  <tr><td>Recall</td><td class="n">0,918</td><td class="n">0,751 ± 0,047</td><td class="n">0,748 [0,706; 0,788]</td></tr>
+  <tr><td>Precisão</td><td class="n">0,637</td><td class="n">0,496 ± 0,029</td><td class="n">0,505 [0,468; 0,544]</td></tr>
+  <tr><td>Especificidade</td><td class="n">0,817</td><td class="n">0,732 ± 0,025</td><td class="n">0,744 [0,720; 0,768]</td></tr>
+  <tr><td>F1</td><td class="n">0,752</td><td class="n">0,597 ± 0,032</td><td class="n">0,603 [0,569; 0,637]</td></tr>
+</table>
+<p>No teste, o modelo identifica 353 dos 472 óbitos e deixa passar 119. Dos 699 alertas, 346 são falsos. A floresta se ajusta demais ao treino (AUC 0,952), mas teste e validação concordam. As probabilidades são razoavelmente calibradas, com superestimação nas faixas de risco baixo (por exemplo, 0,14 previsto contra 0,07 observado) e subestimação nas de risco mais alto (0,67 contra 0,75).</p>
+
+<h3>Desempenho por subgrupo (teste)</h3>
+<table>
+  <tr><th>Grupo</th><th class="n">n</th><th class="n">Óbitos</th><th class="n">AUC-ROC</th><th class="n">Recall [IC 95%]</th><th class="n">Falsos positivos [IC 95%]</th></tr>
+  <tr><td>Insuf. respiratória ou múltipla com sepse</td><td class="n">711</td><td class="n">256</td><td class="n">0,71</td><td class="n">0,75 [0,70; 0,80]</td><td class="n">0,46 [0,42; 0,51]</td></tr>
+  <tr><td>Falência múltipla com câncer</td><td class="n">137</td><td class="n">68</td><td class="n">0,79</td><td class="n">0,99 [0,92; 1,00]</td><td class="n"><strong>0,91</strong> [0,82; 0,96]</td></tr>
+  <tr><td>Coma</td><td class="n">119</td><td class="n">68</td><td class="n">0,69</td><td class="n">1,00 [0,95; 1,00]</td><td class="n"><strong>0,96</strong> [0,87; 0,99]</td></tr>
+  <tr><td>Cirrose</td><td class="n">112</td><td class="n">19</td><td class="n">0,81</td><td class="n">0,58 [0,36; 0,77]</td><td class="n">0,07 [0,03; 0,13]</td></tr>
+  <tr><td>DPOC</td><td class="n">201</td><td class="n">27</td><td class="n">0,77</td><td class="n"><strong>0,33</strong> [0,19; 0,52]</td><td class="n">0,06 [0,03; 0,10]</td></tr>
+  <tr><td>Câncer de pulmão</td><td class="n">170</td><td class="n">12</td><td class="n">0,80</td><td class="n"><strong>0,17</strong> [0,05; 0,45]</td><td class="n">0,01 [0,00; 0,03]</td></tr>
+  <tr><td>Insuficiência cardíaca</td><td class="n">272</td><td class="n">16</td><td class="n">0,69</td><td class="n"><strong>0,13</strong> [0,03; 0,36]</td><td class="n">0,02 [0,01; 0,04]</td></tr>
+  <tr><td>Câncer de cólon</td><td class="n">99</td><td class="n">6</td><td class="n">n/d</td><td class="n"><strong>0,17</strong> [0,03; 0,56]</td><td class="n">0,02 [0,01; 0,08]</td></tr>
+  <tr><td>Mulheres</td><td class="n">801</td><td class="n">196</td><td class="n">0,84</td><td class="n">0,77 [0,71; 0,82]</td><td class="n">0,26 [0,22; 0,29]</td></tr>
+  <tr><td>Homens</td><td class="n">1.020</td><td class="n">276</td><td class="n">0,82</td><td class="n">0,73 [0,68; 0,78]</td><td class="n">0,26 [0,23; 0,29]</td></tr>
+  <tr><td>Menos de 50 anos</td><td class="n">386</td><td class="n">84</td><td class="n">0,85</td><td class="n">0,77 [0,67; 0,85]</td><td class="n">0,33 [0,27; 0,38]</td></tr>
+  <tr><td>80 anos ou mais</td><td class="n">205</td><td class="n">70</td><td class="n">0,83</td><td class="n">0,73 [0,61; 0,82]</td><td class="n">0,24 [0,17; 0,32]</td></tr>
+  <tr><td>Raça registrada: branca</td><td class="n">1.446</td><td class="n">370</td><td class="n">0,83</td><td class="n">0,74 [0,69; 0,78]</td><td class="n">0,25 [0,23; 0,28]</td></tr>
+  <tr><td>Raça registrada: negra</td><td class="n">278</td><td class="n">70</td><td class="n">0,80</td><td class="n">0,74 [0,63; 0,83]</td><td class="n">0,26 [0,20; 0,32]</td></tr>
+  <tr><td>Raça registrada: hispânica</td><td class="n">57</td><td class="n">15</td><td class="n">0,87</td><td class="n">0,87 [0,62; 0,96]</td><td class="n">0,31 [0,19; 0,46]</td></tr>
+</table>
+<p class="nota">n/d: menos de 10 óbitos. Raça asiática (17 pacientes) e outras (14) são poucas para uma estimativa útil. As demais faixas etárias e a tabela com sexo × idade estão na seção 8.1 do notebook; nelas, os intervalos se sobrepõem, mas com poucos óbitos por célula o poder para detectar diferenças moderadas é baixo.</p>
+
+<h2>8. Considerações éticas</h2>
+<ul>
+  <li><strong>Risco de profecia autorrealizável:</strong> um risco alto poderia levar a menos cuidado e, com isso, ao óbito previsto. Por essa razão, o modelo não pode orientar limitação de tratamento.</li>
+  <li><strong>Falsa segurança:</strong> em insuficiência cardíaca, DPOC e cânceres de pulmão e cólon, não receber alerta <strong>não</strong> significa estar fora de risco.</li>
+  <li><strong>O alvo reflete as práticas da época:</strong> morrer no hospital depende também de decisões de alta e de cuidado paliativo, e não só da gravidade.</li>
+  <li><strong>Raça:</strong> a seleção de atributos descartou a variável sem custo de desempenho. Isso não garante equidade, porque outros atributos podem carregar parte dessa informação. Não sabemos se a raça foi autodeclarada.</li>
+  <li><strong>Sexo</strong> é registrado só como masculino ou feminino, e sua importância no modelo é próxima de zero (23º de 25 atributos).</li>
+  <li><strong>Privacidade:</strong> os dados são públicos. O dashboard calcula tudo no navegador e não envia nem guarda o que é digitado.</li>
+</ul>
+
+<h2>9. Limitações e recomendações</h2>
+<ul>
+  <li>Os dados têm mais de 30 anos e vêm de um só país. Antes de qualquer outro uso, seria preciso <strong>validação externa e temporal</strong> e recalibração local.</li>
+  <li>O modelo depende do escore <code>scoma</code> (sem ele, a AUC de validação cai de 0,818 para 0,799, seção 9.4 do notebook), que a documentação descreve como previsto por outro modelo.</li>
+  <li>Em coma e em falência múltipla com câncer, use a probabilidade, e não a classe: mais de 90% dos sobreviventes recebem alerta. Nos grupos de baixa mortalidade, o recall baixo vem da taxa-base e não de erro de calibração (seção 7.4 do notebook).</li>
+  <li>Metade dos alertas é falsa. O limiar expressa uma hipótese dos autores sobre o custo dos erros e deve ser redefinido com especialistas em cada contexto.</li>
+  <li>Cerca de metade dos valores de glicose, nitrogênio ureico e urina foi imputada pela mediana, o que reduz a informação desses exames.</li>
+  <li><strong>Avaliação ideal:</strong> pacientes recentes, de vários hospitais, com mais óbitos nos grupos de baixa mortalidade e nos grupos raciais pouco representados.</li>
+</ul>
+<p class="nota">Referências: Mitchell et al. (2019), arXiv:1810.03993. Harrell, F., SUPPORT2, UCI Machine Learning Repository, doi:10.3886/ICPSR02957.v2. Ferramentas de IA generativa apoiaram a escrita do código e dos textos, conforme permitido pelo enunciado.</p>
+</body>
+</html>

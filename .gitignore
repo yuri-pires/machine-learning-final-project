@@ -13,3 +13,9 @@ entrega_parcial.ipynb
 
 # Dados baixados do UCI (o notebook baixa novamente se faltar)
 dados/support2.csv
+
+# Material da disciplina (não entra no commit)
+aulas/
+
+# Base completa do UCI (o split da entrega parcial fica versionado em dados/)
+dados/support2.csv

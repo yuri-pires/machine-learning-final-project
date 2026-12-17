@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUPPORT2: risco de óbito hospitalar</title>
+<style>
+  :root {
+    color-scheme: light;
+    --fundo: #f5f6f8; --cartao: #ffffff; --texto: #191919; --texto-2: #5c5c5c;
+    --linha: #dcdfe4; --azul: #257de0; --azul-claro: #cce3fd; --alerta: #b92c2d; --foco: #0f4a96;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --fundo: #111214; --cartao: #1c1e21; --texto: #efefef; --texto-2: #a8a8a8;
+      --linha: #34373c; --azul: #338ced; --azul-claro: #0e3d7e; --alerta: #ff8a8b; --foco: #84b9f3;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 6px; text-wrap: balance; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  p { margin: 0 0 10px; }
+  .sub { color: var(--texto-2); max-width: 70ch; }
+  .aviso { border: 1px solid var(--alerta); border-radius: 8px; padding: 10px 14px; margin: 16px 0 22px; }
+  .grade { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 18px; }
+  .resultado { position: sticky; top: 16px; }
+  fieldset { border: 0; padding: 0; margin: 0 0 22px; }
+  legend { font-weight: 600; padding: 0; margin-bottom: 10px; }
+  .campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+  label { display: flex; flex-direction: column; justify-content: flex-end; font-size: .88rem; color: var(--texto-2); }
+  input, select { width: 100%; margin-top: 3px; padding: 8px; font: inherit; color: var(--texto); background: var(--cartao);
+    border: 1px solid var(--linha); border-radius: 6px; }
+  input:invalid { border-color: var(--alerta); }
+  :focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+  .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--linha); background: var(--cartao); color: var(--texto); cursor: pointer; }
+  button:hover { border-color: var(--azul); }
+  .risco { font-size: 3rem; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .trilho { position: relative; height: 12px; border-radius: 6px; background: var(--azul-claro); margin: 34px 0 30px; }
+  .barra { height: 100%; border-radius: 6px; background: var(--azul); width: 0; }
+  .marca { position: absolute; top: -5px; width: 2px; height: 22px; background: var(--texto); }
+  .marca span { position: absolute; bottom: 24px; left: 0; transform: translateX(-50%); font-size: .78rem; white-space: nowrap; color: var(--texto-2); }
+  .decisao { font-weight: 600; }
+  .decisao.sim { color: var(--alerta); }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 14px 0; font-size: .92rem; }
+  dt { color: var(--texto-2); } dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+  .nota { font-size: .86rem; color: var(--texto-2); }
+  @media (max-width: 820px) { .grade { grid-template-columns: 1fr; } .resultado { position: static; order: -1; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Risco de óbito hospitalar no SUPPORT2</h1>
+  <p class="sub">Informe os dados do paciente até o 3º dia de estudo. A previsão é recalculada a cada mudança, no próprio navegador: nenhum dado é enviado.</p>
+  <p class="aviso"><strong>Uso exclusivamente didático.</strong> O modelo foi treinado com pacientes de 1989 a 1994, em cinco hospitais dos EUA. Não deve apoiar decisões clínicas.</p>
+
+  <div class="grade">
+    <form class="cartao" id="formulario" onsubmit="return false">
+      <h2>Pacientes fictícios de exemplo</h2>
+      <div class="botoes" id="exemplos"></div>
+      <div id="campos"></div>
+      <p class="nota">Campo vazio é tratado como exame não realizado e recebe a mediana do treino, como no Pipeline. Albumina acima de 7 também é tratada como ausente.</p>
+    </form>
+
+    <section class="cartao resultado" aria-live="polite">
+      <h2>Risco previsto</h2>
+      <div class="risco" id="risco">–</div>
+      <div class="trilho">
+        <div class="barra" id="barra"></div>
+        <div class="marca" id="marca"><span id="marca-texto"></span></div>
+      </div>
+      <p class="decisao" id="decisao"></p>
+      <dl>
+        <dt>Mortalidade geral no treino</dt><dd id="geral"></dd>
+        <dt>Mortalidade neste grupo de doença</dt><dd id="grupo"></dd>
+        <dt>Campos preenchidos</dt><dd id="preenchidos"></dd>
+      </dl>
+      <p class="nota" id="cautela"></p>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+const MODELO = /*MODELO*/null;
+
+// [atributo, rótulo, mínimo, máximo, passo]
+const NUMERICOS = [
+  ["Paciente", [["age", "Idade (anos)", 18, 102, 1], ["num.co", "Nº de comorbidades", 0, 9, 1],
+    ["hday", "Dia da internação na entrada do estudo", 1, 148, 1]]],
+  ["Sinais do 3º dia", [["scoma", "Escore de coma SUPPORT (0 a 100)", 0, 100, 1], ["meanbp", "Pressão arterial média (mmHg)", 0, 195, 1],
+    ["hrt", "Frequência cardíaca (bpm)", 0, 300, 1], ["resp", "Frequência respiratória (irpm)", 0, 90, 1],
+    ["temp", "Temperatura (°C)", 31, 42, 0.1]]],
+  ["Exames do 3º dia", [["wblc", "Leucócitos (mil/mm³)", 0, 200, 0.1], ["pafi", "PaO₂/FiO₂", 12, 900, 1], ["alb", "Albumina (g/dL)", 0.4, 29, 0.1],
+    ["bili", "Bilirrubina (mg/dL)", 0.1, 63, 0.1], ["crea", "Creatinina (mg/dL)", 0.1, 22, 0.1], ["sod", "Sódio (mEq/L)", 110, 181, 1],
+    ["ph", "pH arterial", 6.8, 7.8, 0.01], ["glucose", "Glicose (mg/dL)", 0, 1100, 1], ["bun", "Nitrogênio ureico, BUN (mg/dL)", 1, 300, 1],
+    ["urine", "Volume de urina (mL/dia)", 0, 9000, 10]]]
+];
+// Só aparecem os categóricos que o modelo final realmente usa depois da seleção de atributos
+const CATEGORICOS = {
+  dzgroup: ["Grupo de doença", { "ARF/MOSF w/Sepsis": "Insuf. respiratória ou múltipla com sepse", "CHF": "Insuficiência cardíaca", "COPD": "DPOC",
+    "Cirrhosis": "Cirrose", "Colon Cancer": "Câncer de cólon", "Coma": "Coma", "Lung Cancer": "Câncer de pulmão", "MOSF w/Malig": "Falência múltipla com câncer" }],
+  ca: ["Câncer", { "no": "Não", "yes": "Sim, sem metástase", "metastatic": "Metastático" }],
+  sex: ["Sexo registrado", { "female": "Feminino", "male": "Masculino" }],
+  diabetes: ["Diabetes", { "0": "Não", "1": "Sim" }],
+  dementia: ["Demência", { "0": "Não", "1": "Sim" }],
+  race: ["Raça registrada", { "white": "Branca", "black": "Negra", "hispanic": "Hispânica", "asian": "Asiática", "other": "Outra" }]
+};
+const EXEMPLOS = {
+  "Insuficiência cardíaca, estável": { dzgroup: "CHF", ca: "no", sex: "male", age: 68, "num.co": 2, hday: 1, scoma: 0, meanbp: 84, hrt: 88, resp: 20, temp: 36.6, wblc: 8.5, pafi: 310, alb: 3.5, bili: 0.8, crea: 1.3, sod: 138, ph: 7.42 },
+  "Sepse": { dzgroup: "ARF/MOSF w/Sepsis", ca: "no", sex: "female", age: 64, "num.co": 1, hday: 4, scoma: 26, meanbp: 66, hrt: 118, resp: 28, temp: 38.4, wblc: 17, pafi: 160, alb: 2.3, bili: 1.9, crea: 2.1, sod: 137, ph: 7.36, bun: 42, urine: 1500 },
+  "Coma profundo": { dzgroup: "Coma", ca: "no", sex: "male", age: 72, "num.co": 1, hday: 2, scoma: 100, meanbp: 70, hrt: 110, resp: 12, temp: 37.8, wblc: 14, pafi: 220, alb: 2.8, bili: 0.9, crea: 1.6, sod: 141, ph: 7.38 }
+};
+
+// Mesmos passos do Pipeline: albumina > 7 vira ausente, log1p, mediana, padronização e one-hot
+function prever(m, paciente) {
+  const v = {};
+  for (const [c, s] of Object.entries(m.numericos)) {
+    let x = paciente[c] === undefined || paciente[c] === null ? NaN : Number(paciente[c]);
+    if (c === "alb" && x > 7) x = NaN;
+    if (s.log) x = Math.log1p(x);
+    if (Number.isNaN(x)) x = s.mediana;
+    v[c] = (x - s.media) / s.desvio;
+  }
+  for (const [c, moda] of Object.entries(m.moda)) v[c + "_" + (paciente[c] ?? moda)] = 1;
+  const x = m.entradas.map(i => Math.fround(v[m.saida[i]] ?? 0));   // o scikit-learn compara em float32
+  let soma = 0;
+  for (const a of m.arvores) {
+    let no = 0;
+    while (a.e[no] !== -1) no = x[a.f[no]] <= a.t[no] ? a.e[no] : a.d[no];
+    soma += a.p[no];
+  }
+  return soma / m.arvores.length;
+}
+
+const $ = id => document.getElementById(id);
+const pct = x => (x * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
+
+function montar() {
+  const usados = new Set(MODELO.entradas.map(i => MODELO.saida[i]));
+  const html = [];
+  const cats = Object.entries(CATEGORICOS).filter(([c]) => [...usados].some(n => n.startsWith(c + "_")));
+  const campo = (c, rotulo, controle) => `<label>${rotulo}${controle}</label>`;
+  html.push(`<fieldset><legend>Diagnóstico e perfil</legend><div class="campos">` + cats.map(([c, [rot, ops]]) =>
+    campo(c, rot, `<select name="${c}">${Object.entries(ops).map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>`)).join("") + `</div></fieldset>`);
+  for (const [titulo, lista] of NUMERICOS) {
+    html.push(`<fieldset><legend>${titulo}</legend><div class="campos">` + lista.filter(([c]) => usados.has(c)).map(([c, rot, min, max, passo]) =>
+      campo(c, rot, `<input type="number" name="${c}" min="${min}" max="${max}" step="any" inputmode="decimal" placeholder="não medido" data-passo="${passo}">`)).join("") + `</div></fieldset>`);
+  }
+  $("campos").innerHTML = html.join("");
+  for (const nome of [...Object.keys(EXEMPLOS), "Limpar exames"]) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = nome;
+    b.onclick = () => preencher(EXEMPLOS[nome] ?? {}, !EXEMPLOS[nome]);
+    $("exemplos").append(b);
+  }
+  $("formulario").addEventListener("input", atualizar);
+}
+
+function preencher(valores, soExames) {
+  for (const el of $("formulario").elements) {
+    if (!el.name || (soExames && el.tagName === "SELECT")) continue;
+    if (el.name in valores) el.value = valores[el.name];
+    else if (el.tagName === "INPUT") el.value = "";
+  }
+  atualizar();
+}
+
+function ler() {
+  const p = {};
+  for (const el of $("formulario").elements) if (el.name && el.value !== "") p[el.name] = el.tagName === "SELECT" ? el.value : Number(el.value);
+  return p;
+}
+
+function atualizar() {
+  const invalidos = [...$("formulario").elements].filter(e => e.name && !e.checkValidity());
+  if (invalidos.length) {
+    $("risco").textContent = "–"; $("barra").style.width = "0";
+    $("decisao").className = "decisao";
+    $("decisao").textContent = "Revise os campos destacados: há valor fora da faixa observada no estudo.";
+    return;
+  }
+  const p = ler(), r = prever(MODELO, p), alerta = r >= MODELO.limiar;
+  $("risco").textContent = pct(r);
+  $("barra").style.width = (r * 100) + "%";
+  $("decisao").className = "decisao" + (alerta ? " sim" : "");
+  $("decisao").textContent = alerta ? "▲ Acima do limiar: classificado como risco de óbito" : "● Abaixo do limiar: classificado como sobrevivente";
+  const base = MODELO.obito_por_grupo[p.dzgroup];
+  $("grupo").textContent = base === undefined ? "–" : pct(base);
+  const entradas = [...$("formulario").elements].filter(e => e.name && e.tagName === "INPUT");
+  $("preenchidos").textContent = entradas.filter(e => e.value !== "").length + " de " + entradas.length;
+  $("cautela").textContent = base !== undefined && base < 0.15
+    ? "Atenção: neste grupo de doença o modelo deixa de identificar a maioria dos óbitos. Um resultado abaixo do limiar não significa baixo risco individual."
+    : "Probabilidade estimada por uma floresta aleatória. O limiar foi escolhido por validação cruzada para equilibrar recall e especificidade.";
+}
+
+if (MODELO) {
+  montar();
+  $("geral").textContent = pct(MODELO.prevalencia);
+  $("marca").style.left = (MODELO.limiar * 100) + "%";
+  $("marca-texto").textContent = "limiar " + pct(MODELO.limiar);
+  preencher(EXEMPLOS["Sepse"], false);
+} else {
+  $("decisao").textContent = "Este é o molde. Execute a seção 9.3 do notebook para gerar dashboard/index.html com o modelo.";
+}
+</script>
+</body>
+</html>
