@@ -7,8 +7,7 @@ __pycache__/
 .claude/
 
 # Material da disciplina (não é nosso para redistribuir)
-aulas/
-*.pdf
+
 IA004_*.ipynb
 entrega_parcial.ipynb
 
