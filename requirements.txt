@@ -10,3 +10,4 @@ certifi
 jupyter>=1.0.0
 ipython>=8.0.0
 ipykernel>=7.0.0
+streamlit>=1.40.0

@@ -30,8 +30,8 @@ Modelo: **Random Forest otimizada** (500 árvores, `min_samples_leaf=8`, `max_fe
 |---|---|
 | `entrega_final.ipynb` | **entrega final:** Pipeline, seleção de atributos, comparação estatística, otimização, teste e discussão |
 | `model_card.pdf` | model card em português (`model_card.html` é o arquivo-fonte) |
-| `dashboard/index.html` | dashboard interativo com o modelo embutido; basta abrir no navegador |
-| `dashboard/template.html` | molde do dashboard, preenchido pela seção 9.3 do notebook |
+| `dashboard/app.py` | dashboard em Streamlit (bônus, seção 9.3), que carrega o Pipeline salvo (`streamlit run dashboard/app.py`) |
+| `modelo/referencia_treino.json` | mortalidade geral e por grupo de doença no treino, exibidas no dashboard |
 | `modelo/modelo_final.pkl.gz` | modelo serializado (Pipeline e limiar) |
 | `dados/split_support2.csv` | partição de cada paciente (treino ou teste), definida na entrega parcial |
 | `entrega_parcial_support2.ipynb` | entrega parcial: análise exploratória e modelagem inicial |
@@ -49,6 +49,12 @@ jupyter notebook entrega_final.ipynb
 ```
 
 No Jupyter, use **Kernel → Restart & Run All**. A execução completa leva cerca de 20 minutos em um computador com 12 processadores lógicos, e bem mais no Colab gratuito. No Colab, instale antes `imbalanced-learn` e `cloudpickle` e envie para a pasta `dados/` o arquivo `split_support2.csv` (o `support2.csv` é baixado do UCI automaticamente).
+
+Para abrir o dashboard:
+
+```bash
+streamlit run dashboard/app.py
+```
 
 Para usar o modelo salvo, com as mesmas versões das bibliotecas:
 
